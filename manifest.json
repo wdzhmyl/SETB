@@ -1,0 +1,18 @@
+{
+  "name": "舒尔特表格",
+  "short_name": "舒尔特",
+  "description": "舒尔特注意力训练游戏",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

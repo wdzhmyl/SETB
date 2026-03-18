@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>舒尔特表格</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 15px;
+    position: relative;
+  }
+  /* 右上角计时器 */
+  .time {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 26px;
+    font-weight: 600;
+    color: #000000;
+  }
+  /* 表格容器 居中 */
+  .grid-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 70px;
+    margin-bottom: 100px;
+  }
+  .grid {
+    display: grid;
+    gap: 6px;
+  }
+  /* 单元格 数字黑色 */
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+    color: #000000; /* 纯黑 */
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  /* 点击效果 - 阴影加深和缩小效果 */
+  .cell:active {
+    transform: scale(0.95);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    background: #f0f0f0;
+  }
+  /* 正确点击的高亮效果 */
+  .cell.correct {
+    background: #e8f5e8;
+    box-shadow: 0 4px 8px rgba(46, 204, 113, 0.3);
+    border-color: #2ecc71;
+    transition: all 0.3s ease;
+  }
+  /* 错误点击的高亮效果 */
+  .cell.wrong {
+    background: #ffe6e6;
+    box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+    border-color: #e74c3c;
+  }
+  /* 隐藏时和背景同色 */
+  .cell.hidden {
+    color: #ffffff;
+    background: #f9f9f9;
+  }
+  /* 底部按钮栏 */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px;
+    background: #fff;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    border-top: 1px solid #eee;
+  }
+  /* 大按钮 */
+  button {
+    padding: 16px 28px;
+    font-size: 18px;
+    border: none;
+    border-radius: 12px;
+    background: #f2f2f2;
+    color: #000;
+    cursor: pointer;
+  }
+  button:active {
+    background: #e0e0e0;
+  }
+  select {
+    padding: 16px 20px;
+    font-size: 18px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: #fff;
+  }
+</style>
+</head>
+
+<body>
+<div class="time" id="time">0.000s</div>
+
+<div class="grid-wrap">
+    <div class="grid" id="grid"></div>
+</div>
+
+<div class="bottom-bar">
+    <button id="start">开始</button>
+    <button id="reset">刷新</button>
+    <select id="mode">
+        <option value="3">3×3</option>
+        <option value="5" selected>5×5</option>
+        <option value="6">6×6</option>
+    </select>
+</div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const timeEl = document.getElementById('time');
+  const startBtn = document.getElementById('start');
+  const resetBtn = document.getElementById('reset');
+  const modeSel = document.getElementById('mode');
+
+  let size = 5;
+  let nums = [];
+  let cells = [];
+  let current = 1;
+  let startTime = null;
+  let timer = null;
+  let running = false;
+
+  function updateSize() {
+    size = parseInt(modeSel.value);
+    const cellSize = Math.min( (window.innerWidth - 40) / size, 70 );
+    grid.style.gridTemplateColumns = `repeat(${size}, ${cellSize}px)`;
+    grid.style.gridTemplateRows = `repeat(${size}, ${cellSize}px)`;
+    reset();
+  }
+
+  function shuffle() {
+    const len = size * size;
+    nums = Array.from({length: len}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+  }
+
+  function render() {
+    grid.innerHTML = '';
+    cells = [];
+    nums.forEach(n => {
+      const div = document.createElement('div');
+      div.className = 'cell hidden';
+      div.textContent = n;
+      div.dataset.num = n;
+      grid.appendChild(div);
+      cells.push(div);
+    });
+  }
+
+  function tick() {
+    if (!startTime) return;
+    const d = Date.now() - startTime;
+    timeEl.textContent = (d / 1000).toFixed(3) + 's';
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    current = 1;
+    startTime = Date.now();
+    cells.forEach(c => c.classList.remove('hidden'));
+    timer = setInterval(tick, 10);
+  }
+
+  function reset() {
+    clearInterval(timer);
+    running = false;
+    startTime = null;
+    timeEl.textContent = '0.000s';
+    current = 1;
+    shuffle();
+    render();
+  }
+
+  grid.addEventListener('click', e => {
+    if (!running) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    const num = parseInt(cell.dataset.num);
+
+    // 移除之前的所有反馈样式
+    cells.forEach(c => {
+      c.classList.remove('correct', 'wrong');
+    });
+
+    if (num === current) {
+      // 正确点击
+      cell.classList.add('correct');
+      current++;
+      // 正确提示0.3秒后消失
+      setTimeout(() => {
+        cell.classList.remove('correct');
+      }, 200);
+      if (current > size * size) {
+        clearInterval(timer);
+        running = false;
+      }
+    } else {
+      // 错误点击
+      cell.classList.add('wrong');
+      // 错误提示0.3秒后消失
+      setTimeout(() => {
+        cell.classList.remove('wrong');
+      }, 300);
+    }
+  });
+
+  startBtn.addEventListener('click', start);
+  resetBtn.addEventListener('click', reset);
+  modeSel.addEventListener('change', updateSize);
+
+  updateSize();
+</script>
+</body>
+</html>
